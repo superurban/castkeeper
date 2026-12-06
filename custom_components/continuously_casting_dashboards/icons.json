@@ -1,0 +1,32 @@
+{
+  "entity": {
+    "sensor": {
+      "status": {
+        "default": "mdi:cast",
+        "state": {
+          "active": "mdi:cast-connected",
+          "casting": "mdi:cast-variant",
+          "disconnected": "mdi:cast-off",
+          "searching": "mdi:magnify",
+          "disabled": "mdi:cast-off",
+          "outside_window": "mdi:clock-outline",
+          "other_app": "mdi:cast-audio",
+          "speaker_group_active": "mdi:speaker-multiple",
+          "assistant_active": "mdi:google-assistant",
+          "backoff": "mdi:timer-sand",
+          "waiting_for_idle": "mdi:timer-sand"
+        }
+      }
+    },
+    "switch": {
+      "casting": {
+        "default": "mdi:monitor-dashboard"
+      }
+    },
+    "button": {
+      "recast": {
+        "default": "mdi:refresh"
+      }
+    }
+  }
+}

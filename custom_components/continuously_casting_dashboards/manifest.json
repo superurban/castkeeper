@@ -1,0 +1,23 @@
+{
+  "domain": "continuously_casting_dashboards",
+  "name": "Castkeeper",
+  "codeowners": [
+    "@superurban"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "zeroconf"
+  ],
+  "documentation": "https://github.com/superurban/castkeeper",
+  "integration_type": "hub",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/superurban/castkeeper/issues",
+  "loggers": [
+    "pychromecast"
+  ],
+  "requirements": [
+    "PyChromecast>=14.1.1,<15"
+  ],
+  "single_config_entry": true,
+  "version": "4.0.0"
+}

@@ -1,0 +1,166 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Globale Einstellungen",
+        "description": "Dashboards werden in diesem Zeitfenster angezeigt, sofern sie kein eigenes haben. Füge nach der Einrichtung deine Anzeigen mit „Anzeige hinzufügen“ auf der Integrationsseite hinzu.",
+        "data": {
+          "start_time": "Startzeit",
+          "end_time": "Endzeit",
+          "switch_entity_id": "Schalter-Entität (optional)",
+          "idle_grace": "Wartezeit vor dem Casten auf eine freie Anzeige",
+          "paused_app_timeout": "Pausierte App ersetzen nach"
+        },
+        "data_description": {
+          "switch_entity_id": "Gecastet wird nur, solange diese Entität on, true, home oder open ist. Leer lassen, um immer zu casten.",
+          "idle_grace": "So lange muss eine Anzeige frei sein, bevor das Dashboard zurückkehrt, damit es niemanden stört, der sie gerade benutzt.",
+          "paused_app_timeout": "Ist eine andere App so lange pausiert oder gestoppt, ersetzt das Dashboard sie. 0 ersetzt nie eine andere App."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Bereits eingerichtet. Weitere Anzeigen fügst du mit „Anzeige hinzufügen“ auf der Integrationsseite hinzu."
+    }
+  },
+  "config_subentries": {
+    "display": {
+      "entry_type": "Anzeige",
+      "initiate_flow": {
+        "user": "Anzeige hinzufügen",
+        "reconfigure": "Anzeige ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Anzeige auswählen",
+          "description": "Diese Google-Cast-Anzeigen wurden in deinem Netzwerk gefunden.",
+          "data": {
+            "display": "Anzeige"
+          }
+        },
+        "manual": {
+          "title": "Anzeige per IP-Adresse",
+          "description": "Gib die IP-Adresse der Anzeige ein. Tipp: Vergib ihr in deinem Router eine feste IP-Adresse.",
+          "data": {
+            "host": "IP-Adresse"
+          }
+        },
+        "dashboard": {
+          "title": "Dashboard für {name}",
+          "description": "Die vollständige URL des Dashboards mit der lokalen IP-Adresse von Home Assistant (nicht homeassistant.local). Lass die Zeiten leer, um das globale Zeitfenster zu verwenden.",
+          "data": {
+            "url": "Dashboard-URL",
+            "start_time": "Startzeit",
+            "end_time": "Endzeit",
+            "volume": "Lautstärke nach dem Casten (optional)"
+          },
+          "data_description": {
+            "volume": "Leer lassen, um die Lautstärke der Anzeige beizubehalten."
+          }
+        },
+        "reconfigure": {
+          "title": "{name} ändern",
+          "data": {
+            "action": "Was möchtest du ändern?"
+          }
+        },
+        "settings": {
+          "title": "Anzeigeeinstellungen",
+          "data": {
+            "name": "Name",
+            "host": "IP-Adresse",
+            "speaker_groups": "Lautsprechergruppen"
+          },
+          "data_description": {
+            "host": "Optional. Wird direkt abgefragt, wenn die Anzeige per mDNS nicht gefunden wird.",
+            "speaker_groups": "Die Anzeige in Ruhe lassen, solange eine dieser Gruppen spielt."
+          }
+        },
+        "edit_dashboard": {
+          "title": "Dashboard",
+          "description": "Lass die Zeiten leer, um das globale Zeitfenster zu verwenden.",
+          "data": {
+            "url": "Dashboard-URL",
+            "start_time": "Startzeit",
+            "end_time": "Endzeit",
+            "volume": "Lautstärke nach dem Casten (optional)"
+          },
+          "data_description": {
+            "volume": "Leer lassen, um die Lautstärke der Anzeige beizubehalten."
+          }
+        }
+      },
+      "error": {
+        "cannot_connect": "Unter dieser Adresse antwortet keine Google-Cast-Anzeige.",
+        "already_configured": "Diese Anzeige ist bereits eingerichtet.",
+        "invalid_url": "Gib eine vollständige http://- oder https://-URL ein.",
+        "invalid_host": "Gib eine IP-Adresse oder einen Hostnamen ein.",
+        "incomplete_window": "Setze Start- und Endzeit oder keine von beiden."
+      },
+      "abort": {
+        "reconfigure_successful": "Gespeichert."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Globale Einstellungen",
+        "data": {
+          "start_time": "Startzeit",
+          "end_time": "Endzeit",
+          "switch_entity_id": "Schalter-Entität (optional)",
+          "idle_grace": "Wartezeit vor dem Casten auf eine freie Anzeige",
+          "paused_app_timeout": "Pausierte App ersetzen nach"
+        },
+        "data_description": {
+          "switch_entity_id": "Gecastet wird nur, solange diese Entität on, true, home oder open ist. Leer lassen, um immer zu casten.",
+          "idle_grace": "So lange muss eine Anzeige frei sein, bevor das Dashboard zurückkehrt, damit es niemanden stört, der sie gerade benutzt.",
+          "paused_app_timeout": "Ist eine andere App so lange pausiert oder gestoppt, ersetzt das Dashboard sie. 0 ersetzt nie eine andere App."
+        }
+      }
+    }
+  },
+  "selector": {
+    "display": {
+      "options": {
+        "manual": "IP-Adresse eingeben"
+      }
+    },
+    "action": {
+      "options": {
+        "settings": "Name, IP-Adresse und Lautsprechergruppen",
+        "add": "Dashboard hinzufügen"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "searching": "Sucht",
+          "disconnected": "Getrennt",
+          "disabled": "Aus",
+          "outside_window": "Außerhalb des Zeitfensters",
+          "speaker_group_active": "Lautsprechergruppe spielt",
+          "assistant_active": "Assistent oder Timer",
+          "other_app": "Andere App",
+          "waiting_for_idle": "Wartet",
+          "casting": "Castet",
+          "active": "Dashboard wird angezeigt",
+          "backoff": "Neuer Versuch in Kürze"
+        }
+      }
+    },
+    "switch": {
+      "casting": {
+        "name": "Casten"
+      }
+    },
+    "button": {
+      "recast": {
+        "name": "Jetzt casten"
+      }
+    }
+  }
+}

@@ -1,0 +1,166 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Global settings",
+        "description": "Dashboards are shown in this time window unless they have their own. After setup, add your displays with \"Add display\" on the integration page.",
+        "data": {
+          "start_time": "Start time",
+          "end_time": "End time",
+          "switch_entity_id": "Switch entity (optional)",
+          "idle_grace": "Wait before casting on an idle display",
+          "paused_app_timeout": "Replace a paused app after"
+        },
+        "data_description": {
+          "switch_entity_id": "Casting runs only while this entity is on, true, home or open. Leave empty to always cast.",
+          "idle_grace": "How long a display must be idle before the dashboard returns, so it does not fight with someone using it.",
+          "paused_app_timeout": "When another app has been paused or stopped this long, the dashboard replaces it. 0 never replaces another app."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Already set up. Add more displays with \"Add display\" on the integration page."
+    }
+  },
+  "config_subentries": {
+    "display": {
+      "entry_type": "Display",
+      "initiate_flow": {
+        "user": "Add display",
+        "reconfigure": "Change display"
+      },
+      "step": {
+        "user": {
+          "title": "Choose a display",
+          "description": "These Google Cast displays were found on your network.",
+          "data": {
+            "display": "Display"
+          }
+        },
+        "manual": {
+          "title": "Display by IP address",
+          "description": "Enter the IP address of the display. Tip: give it a fixed IP address in your router.",
+          "data": {
+            "host": "IP address"
+          }
+        },
+        "dashboard": {
+          "title": "Dashboard for {name}",
+          "description": "The full URL of the dashboard, using the local IP address of Home Assistant (not homeassistant.local). Leave the times empty to use the global time window.",
+          "data": {
+            "url": "Dashboard URL",
+            "start_time": "Start time",
+            "end_time": "End time",
+            "volume": "Volume after casting (optional)"
+          },
+          "data_description": {
+            "volume": "Leave empty to keep the display's volume."
+          }
+        },
+        "reconfigure": {
+          "title": "Change {name}",
+          "data": {
+            "action": "What do you want to change?"
+          }
+        },
+        "settings": {
+          "title": "Display settings",
+          "data": {
+            "name": "Name",
+            "host": "IP address",
+            "speaker_groups": "Speaker groups"
+          },
+          "data_description": {
+            "host": "Optional. Polled directly when the display cannot be found by mDNS.",
+            "speaker_groups": "Leave the display alone while one of these groups plays."
+          }
+        },
+        "edit_dashboard": {
+          "title": "Dashboard",
+          "description": "Leave the times empty to use the global time window.",
+          "data": {
+            "url": "Dashboard URL",
+            "start_time": "Start time",
+            "end_time": "End time",
+            "volume": "Volume after casting (optional)"
+          },
+          "data_description": {
+            "volume": "Leave empty to keep the display's volume."
+          }
+        }
+      },
+      "error": {
+        "cannot_connect": "No Google Cast display answers at this address.",
+        "already_configured": "This display is already set up.",
+        "invalid_url": "Enter a full http:// or https:// URL.",
+        "invalid_host": "Enter an IP address or host name.",
+        "incomplete_window": "Set both start and end time, or neither."
+      },
+      "abort": {
+        "reconfigure_successful": "Saved."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Global settings",
+        "data": {
+          "start_time": "Start time",
+          "end_time": "End time",
+          "switch_entity_id": "Switch entity (optional)",
+          "idle_grace": "Wait before casting on an idle display",
+          "paused_app_timeout": "Replace a paused app after"
+        },
+        "data_description": {
+          "switch_entity_id": "Casting runs only while this entity is on, true, home or open. Leave empty to always cast.",
+          "idle_grace": "How long a display must be idle before the dashboard returns, so it does not fight with someone using it.",
+          "paused_app_timeout": "When another app has been paused or stopped this long, the dashboard replaces it. 0 never replaces another app."
+        }
+      }
+    }
+  },
+  "selector": {
+    "display": {
+      "options": {
+        "manual": "Enter an IP address"
+      }
+    },
+    "action": {
+      "options": {
+        "settings": "Name, IP address and speaker groups",
+        "add": "Add a dashboard"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "searching": "Searching",
+          "disconnected": "Disconnected",
+          "disabled": "Off",
+          "outside_window": "Outside time window",
+          "speaker_group_active": "Speaker group playing",
+          "assistant_active": "Assistant or timer",
+          "other_app": "Other app",
+          "waiting_for_idle": "Waiting",
+          "casting": "Casting",
+          "active": "Dashboard showing",
+          "backoff": "Retrying soon"
+        }
+      }
+    },
+    "switch": {
+      "casting": {
+        "name": "Casting"
+      }
+    },
+    "button": {
+      "recast": {
+        "name": "Cast now"
+      }
+    }
+  }
+}

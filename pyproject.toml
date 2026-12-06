@@ -1,0 +1,44 @@
+[project]
+name = "continuously-casting-dashboards"
+version = "4.0.0"
+description = "Home Assistant integration that keeps dashboards cast to Google Cast displays."
+requires-python = ">=3.13"
+license = "MIT"
+
+[dependency-groups]
+dev = [
+    "pytest-homeassistant-custom-component",
+    "PyChromecast>=14.1.1",
+    "ruff",
+    "mypy",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "ASYNC", "RUF", "PL", "TRY", "C4", "PIE", "RET"]
+ignore = ["PLR0913", "PLR0917", "PLR2004", "TRY003", "PLR0911", "PLR0912"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["PLR2004", "PLC0415", "RUF029"]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+ignore_missing_imports = true
+files = ["custom_components/continuously_casting_dashboards"]
+disallow_subclassing_any = false
+disallow_untyped_decorators = false
+warn_return_any = false
