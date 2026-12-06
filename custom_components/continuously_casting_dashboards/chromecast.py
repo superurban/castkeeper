@@ -135,6 +135,8 @@ class CastConnection(CastStatusListener, MediaStatusListener, ConnectionStatusLi
         # (launch callback, receiver status) and the executor, hence the lock.
         self._pending_load: tuple[dict[str, Any], Callable[[bool, Any], None]] | None = None
         self._pending_lock = threading.Lock()
+        # True once the last load message actually went out to DashCast.
+        self._load_sent = False
 
     # --- lifecycle -------------------------------------------------------
 
@@ -192,10 +194,10 @@ class CastConnection(CastStatusListener, MediaStatusListener, ConnectionStatusLi
         """Launch DashCast and send it `url`.
 
         DashCast does not answer the load message (with force=True it navigates
-        away from its own page), so success is judged by the caller from the
-        receiver status: DashCast must be the running app afterwards.
+        away from its own page), so success is judged by the caller: DashCast
+        must be the running app and :meth:`load_sent` must be true.
         """
-        self._require()
+        chromecast = self._require()
         failed: asyncio.Future[None] = self._hass.loop.create_future()
 
         def _launched(success: bool, _response: dict[str, Any] | None) -> None:
@@ -224,11 +226,14 @@ class CastConnection(CastStatusListener, MediaStatusListener, ConnectionStatusLi
         def _send() -> None:
             with self._pending_lock:
                 self._pending_load = None
-            # Always relaunch. After a forced load DashCast has navigated away
-            # from its own receiver page, so a running DashCast no longer
-            # accepts load messages ("namespace not supported by current app").
-            # DashCastController.load_url only launches when DashCast isn't the
-            # current app, so it can't be used for a second load.
+                self._load_sent = False
+            # After a forced load DashCast has navigated away from its own
+            # receiver page, so a running DashCast no longer accepts load
+            # messages ("namespace not supported by current app"). Launching it
+            # again keeps that same session, so its channel never comes back:
+            # quit it first, then start a fresh one.
+            if chromecast.app_id == DASHCAST_APP_ID and not self._dashcast.is_active:
+                chromecast.quit_app(CAST_COMMAND_TIMEOUT)
             self._dashcast.launch(callback_function=_after_launch, force_launch=True)
 
         await self._executor(_send)
@@ -244,10 +249,15 @@ class CastConnection(CastStatusListener, MediaStatusListener, ConnectionStatusLi
             self._dashcast.send_message_nocheck(
                 message, inc_session_id=True, callback_function=callback
             )
+            self._load_sent = True
         except pychromecast.PyChromecastError as err:
             # Never let this escape into the worker thread: it would reconnect.
             _LOGGER.debug("Could not send the page to DashCast: %s", err)
             callback(False, None)
+
+    def load_sent(self) -> bool:
+        """True once the page of the last load was handed to DashCast."""
+        return self._load_sent
 
     def launch_failed(self) -> bool:
         """True if the receiver refused to launch DashCast for the last load."""

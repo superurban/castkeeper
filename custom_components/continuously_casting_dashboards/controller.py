@@ -27,7 +27,7 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.util import dt as dt_util
 
-from .cast import CastCommandError, CastConnection, CastSnapshot
+from .chromecast import CastCommandError, CastConnection, CastSnapshot
 from .config import Dashboard, DisplayConfig, Settings
 from .const import (
     BACKOFF_INITIAL,
@@ -75,6 +75,7 @@ class DisplayController:
         self._listeners: list[Callable[[], None]] = []
         self._unsubs: list[CALLBACK_TYPE] = []
         self._debounce: CALLBACK_TYPE | None = None
+        self._timer: CALLBACK_TYPE | None = None  # wakes when a wait (grace, back-off) ends
         self._task: asyncio.Task[None] | None = None  # running steps
         self._again = False  # woken while a step was running
         self._stopped = False
@@ -145,6 +146,7 @@ class DisplayController:
         if self._debounce:
             self._debounce()
             self._debounce = None
+        self._cancel_timer()
         if self._task:
             # A cast in progress still restores the volume in its finally block.
             self._task.cancel()
@@ -200,6 +202,7 @@ class DisplayController:
         self._reload = False
         decision = decide(situation)
         self._set_state(decision.state)
+        self._schedule_wake(situation, decision.state)
         if decision.action is Action.CAST and decision.url:
             if situation.other_app_running:
                 self._log(f"replacing {self.snapshot.app_name}, paused for too long")
@@ -209,6 +212,35 @@ class DisplayController:
             # Come back right away once allowed again, but give a timer or the
             # Assistant the normal grace period.
             self._skip_grace = decision.state is not DisplayState.ASSISTANT_ACTIVE
+
+    def _schedule_wake(self, s: Situation, state: DisplayState) -> None:
+        """Look again exactly when a wait ends, not only at the next 30 s check."""
+        delay: float | None = None
+        if state is DisplayState.WAITING_FOR_IDLE:
+            delay = s.idle_grace - s.idle_seconds
+        elif state is DisplayState.BACKOFF:
+            delay = s.backoff_remaining
+        elif state is DisplayState.OTHER_APP and s.paused_app_timeout > 0 and self._paused_since:
+            delay = s.paused_app_timeout - s.other_app_paused_seconds
+        self._wake_in(delay)
+
+    def _wake_in(self, delay: float | None) -> None:
+        """Wake once after `delay` seconds, replacing an earlier timer. None: no timer."""
+        self._cancel_timer()
+        if delay is None or delay <= 0 or self._stopped:
+            return
+
+        @callback
+        def _fire(_now: datetime) -> None:
+            self._timer = None
+            self.wake()
+
+        self._timer = async_call_later(self.hass, delay + 0.1, _fire)
+
+    def _cancel_timer(self) -> None:
+        if self._timer:
+            self._timer()
+            self._timer = None
 
     def _situation(self) -> Situation:
         snap, now = self.snapshot, _monotonic()
@@ -318,17 +350,21 @@ class DisplayController:
     async def _async_wait_for_dashcast(self, connection: CastConnection) -> None:
         deadline = _monotonic() + CAST_VERIFY_TIMEOUT
         while _monotonic() < deadline:
-            if self.snapshot.is_dashcast:
+            # DashCast alone is not enough: until the page went out it shows nothing.
+            if self.snapshot.is_dashcast and connection.load_sent():
                 return
             if connection.launch_failed():
                 raise CastCommandError("the display refused to start DashCast")
             if not self.snapshot.connected:
                 raise CastCommandError("connection lost while casting")
             await asyncio.sleep(0.25)
+        if self.snapshot.is_dashcast:
+            raise CastCommandError("DashCast started, but did not accept the page")
         raise CastCommandError("DashCast did not start")
 
     def _cast_failed(self, reason: str) -> None:
         self._retry_at = _monotonic() + self._backoff
+        self._wake_in(self._backoff)
         _LOGGER.warning(
             "Casting to %s failed (%s), next try in %.0f s", self.config.name, reason, self._backoff
         )

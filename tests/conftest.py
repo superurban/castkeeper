@@ -13,7 +13,7 @@ from pychromecast.models import CastInfo, HostServiceInfo
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.continuously_casting_dashboards.cast import (
+from custom_components.continuously_casting_dashboards.chromecast import (
     DASHCAST_APP_ID,
     CastCommandError,
     CastSnapshot,
@@ -131,6 +131,9 @@ class FakeConnection:
 
     def launch_failed(self) -> bool:
         return False
+
+    def load_sent(self) -> bool:
+        return self.load_starts_dashcast
 
     async def async_set_volume(self, level: float) -> None:
         self.calls.append(("volume", round(level, 2)))

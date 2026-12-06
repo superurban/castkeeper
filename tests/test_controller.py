@@ -19,7 +19,7 @@ from pytest_homeassistant_custom_component.common import (
     mock_restore_cache,
 )
 
-from custom_components.continuously_casting_dashboards.cast import (
+from custom_components.continuously_casting_dashboards.chromecast import (
     DASHCAST_APP_ID,
     CastCommandError,
 )
@@ -203,6 +203,67 @@ async def test_waits_for_idle_grace(
         mono.return_value = 1031.0
         await settle(hass, 30)
     assert "load_url" in conn.names()
+
+
+async def fire_once(hass: HomeAssistant, seconds: float) -> None:
+    """Move the clock once, by less than the 30 s safety check."""
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=seconds))
+    await hass.async_block_till_done()
+
+
+async def test_casts_as_soon_as_idle_grace_ends(
+    hass: HomeAssistant, kitchen: type[FakeBrowser], connections: type[FakeConnection]
+) -> None:
+    """Not only at the next 30 s check: a timer wakes the controller when the grace ends."""
+    await setup(hass, make_entry(idle_grace=10))
+    with patch(MONOTONIC, return_value=1000.0) as mono:
+        await settle(hass)
+        conn = connections.instances[0]
+        conn.push(connected=True)
+        await fire_once(hass, 1)
+        assert status(hass) == DisplayState.WAITING_FOR_IDLE
+        mono.return_value = 1011.0
+        await fire_once(hass, 11)
+        await fire_once(hass, 12)
+    assert "load_url" in conn.names()
+
+
+async def test_retries_as_soon_as_backoff_ends(
+    hass: HomeAssistant, kitchen: type[FakeBrowser], connections: type[FakeConnection]
+) -> None:
+    await setup(hass)
+    with patch(MONOTONIC, return_value=1000.0) as mono:
+        await settle(hass)
+        conn = connections.instances[0]
+        conn.fail_load = True
+        conn.push(connected=True)
+        await fire_once(hass, 1)
+        assert status(hass) == DisplayState.BACKOFF
+        conn.fail_load = False
+        mono.return_value = 1016.0
+        await fire_once(hass, 16)
+        await fire_once(hass, 17)
+    assert conn.names().count("load_url") == 2
+    assert status(hass) == DisplayState.ACTIVE
+
+
+async def test_dashcast_without_page_is_not_success(
+    hass: HomeAssistant, kitchen: type[FakeBrowser], connections: type[FakeConnection]
+) -> None:
+    """DashCast runs, but the page never went out: that is a failed cast, not ACTIVE."""
+    await setup(hass)
+    await settle(hass)
+    conn = connections.instances[0]
+    conn.load_sent = lambda: False  # type: ignore[method-assign]
+    with patch(
+        "custom_components.continuously_casting_dashboards.controller.CAST_VERIFY_TIMEOUT", 0.2
+    ):
+        conn.push(connected=True)
+        await settle(hass)
+    assert status(hass) == DisplayState.BACKOFF
+    assert "did not accept the page" in hass.states.get("sensor.kitchen_status").attributes[
+        "last_error"
+    ]
 
 
 async def test_switch_off_closes_dashboard_and_on_resumes_immediately(

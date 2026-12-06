@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from pychromecast.socket_client import CONNECTION_STATUS_CONNECTED, CONNECTION_STATUS_LOST
 import pytest
 
-from custom_components.continuously_casting_dashboards.cast import (
+from custom_components.continuously_casting_dashboards.chromecast import (
     DASHCAST_APP_ID,
     CastCommandError,
     CastConnection,
@@ -22,7 +22,7 @@ from custom_components.continuously_casting_dashboards.discovery import Browser,
 
 from .conftest import UUID_KITCHEN, UUID_OFFICE, cast_info
 
-CAST = "custom_components.continuously_casting_dashboards.cast"
+CAST = "custom_components.continuously_casting_dashboards.chromecast"
 
 
 def receiver_status(app_id: str | None, **kw: object) -> SimpleNamespace:
@@ -144,18 +144,53 @@ async def test_load_waits_for_dashcast_channel(hass: HomeAssistant, chromecast: 
     ):
         await conn.async_load_url("http://ok")
         assert sent == []  # channel not up yet, nothing sent
+        assert not conn.load_sent()
         from_thread(conn.new_cast_status, receiver_status(DASHCAST_APP_ID))
         assert sent == []
         active["ok"] = True
         from_thread(conn.new_cast_status, receiver_status(DASHCAST_APP_ID))
         from_thread(conn.new_cast_status, receiver_status(DASHCAST_APP_ID))
         assert [m["url"] for m in sent] == ["http://ok"]  # sent exactly once
+        assert conn.load_sent()
 
         # A send error stays out of the worker thread and counts as a failed launch.
         nocheck.side_effect = pychromecast.UnsupportedNamespace("gone")
         await conn.async_load_url("http://again")
         await hass.async_block_till_done()
         assert conn.launch_failed()
+        assert not conn.load_sent()
+
+
+async def test_stale_dashcast_is_quit_before_relaunch(
+    hass: HomeAssistant, chromecast: MagicMock
+) -> None:
+    """A DashCast that navigated away keeps its session on relaunch: quit it first."""
+    conn, _ = await started(hass, chromecast)
+    conn.snapshot = CastSnapshot(connected=True, status_known=True)
+    order: list[str] = []
+    chromecast.quit_app.side_effect = lambda _timeout: order.append("quit")
+    active = {"ok": False}
+
+    def launch(*, callback_function, force_launch: bool) -> None:  # type: ignore[no-untyped-def]
+        order.append("launch")
+
+    with (
+        patch.object(conn._dashcast, "launch", side_effect=launch),
+        patch.object(
+            type(conn._dashcast), "is_active", new=PropertyMock(side_effect=lambda: active["ok"])
+        ),
+    ):
+        chromecast.app_id = DASHCAST_APP_ID  # running, but its channel is gone
+        await conn.async_load_url("http://a")
+        assert order == ["quit", "launch"]
+
+        order.clear()
+        active["ok"] = True  # DashCast still on its own page: no need to quit
+        await conn.async_load_url("http://b")
+        chromecast.app_id = None  # nothing running
+        active["ok"] = False
+        await conn.async_load_url("http://c")
+        assert order == ["launch", "launch"]
 
 
 async def test_quit_only_stops_dashcast(hass: HomeAssistant, chromecast: MagicMock) -> None:

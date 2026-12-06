@@ -291,7 +291,7 @@ uv run ruff check . && uv run mypy
 | [`policy.py`](custom_components/continuously_casting_dashboards/policy.py) | The decision as one pure function, tested without Home Assistant. |
 | [`schedule.py`](custom_components/continuously_casting_dashboards/schedule.py) | Time windows. |
 | [`controller.py`](custom_components/continuously_casting_dashboards/controller.py) | Runs one display. |
-| [`cast.py`](custom_components/continuously_casting_dashboards/cast.py) | Wraps PyChromecast. |
+| [`chromecast.py`](custom_components/continuously_casting_dashboards/chromecast.py) | Wraps PyChromecast. |
 | [`discovery.py`](custom_components/continuously_casting_dashboards/discovery.py) | Finds displays by mDNS and by IP address. |
 | [`config_flow.py`](custom_components/continuously_casting_dashboards/config_flow.py) | Setup in the UI. |
 
