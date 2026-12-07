@@ -39,7 +39,7 @@ It uses the same integration domain (`continuously_casting_dashboards`), so it r
 
 - **Live connection per display.** Uses [PyChromecast](https://github.com/home-assistant-libs/pychromecast), the library behind Home Assistant's [Google Cast integration](https://www.home-assistant.io/integrations/cast/). The display reports app changes as they happen; a check every 30 s is only a fallback.
 - **Other apps are not interrupted.** The integration knows which app is running on the display. Music or a video cast from a phone keeps playing.
-- **Apps left paused are replaced.** If another app has been paused or stopped for 5 minutes, the dashboard comes back. The time is configurable, and `0` turns this off.
+- **Apps left paused are replaced.** If another app has been paused, stopped or stuck buffering for 5 minutes, the dashboard comes back. YouTube Music, for example, stays in buffering after its queue ends. The time is configurable, and `0` turns this off.
 - **Assistant, timers and alarms.** When one of them is on screen, the dashboard is closed so it can be seen and dismissed.
 - **Several dashboards per display**, each with its own time window and volume. `start == end` means all day.
 - **Speaker groups.** While a chosen speaker group is playing, the display is left alone.
@@ -266,7 +266,7 @@ Your user ID is in the URL of your profile page. Give each display a fixed IP ad
 - **Login page on the display**: the display's IP is not in trusted networks.
 - **Login page although trusted networks are set up**: check Settings → System → Network → Reverse proxy. If the display's IP is inside a [trusted proxy](https://www.home-assistant.io/integrations/http/#trusted_proxies) network, Home Assistant refuses trusted-network logins from it without logging anything. List only your actual proxies there.
 - **"DashCast" notifications on Android phones**: Settings → Google → Devices & sharing → Cast options → turn off media controls for Cast devices.
-- **Dashboard does not come back after music**: expected while the app is open. It comes back once the app has been paused or stopped for the paused app timeout.
+- **Dashboard does not come back after music**: expected while the app is open. It comes back once the app has been paused, stopped or stuck buffering for the paused app timeout.
 
 Debug log:
 

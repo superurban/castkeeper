@@ -40,8 +40,11 @@ _LOGGER = logging.getLogger(__name__)
 
 IDLE_APP_ID = pychromecast.IDLE_APP_ID  # Backdrop / ambient mode
 DASHCAST_APP_ID = APP_DASHCAST
-# Media states of an app that is open but not playing anything.
-PAUSED_MEDIA_STATES = frozenset({"PAUSED", "IDLE"})
+# Media states of an app that is open but not playing anything. BUFFERING counts too:
+# YouTube Music stays in BUFFERING after its queue ends, so a stalled player would
+# otherwise block the dashboard forever. Real buffering ends long before the paused
+# app timeout runs out, and the clock starts over once the app plays again.
+PAUSED_MEDIA_STATES = frozenset({"PAUSED", "IDLE", "BUFFERING"})
 
 _ASSISTANT_RE = re.compile(
     r"\b(?:google assistant|assistant|timer|alarm|reminder|stopwatch|countdown)\b"
@@ -93,7 +96,7 @@ class CastSnapshot:
 
     @property
     def other_app_paused(self) -> bool:
-        """Another app is open, but its media is paused or has ended."""
+        """Another app is open, but its media is paused, has ended or is stuck buffering."""
         return self.other_app and (self.media_player_state or "").upper() in PAUSED_MEDIA_STATES
 
     @property

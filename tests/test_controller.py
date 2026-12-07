@@ -181,6 +181,23 @@ async def test_replaces_app_paused_longer_than_timeout(
     assert "load_url" in conn.names()
 
 
+async def test_replaces_app_stuck_buffering(
+    hass: HomeAssistant, kitchen: type[FakeBrowser], connections: type[FakeConnection]
+) -> None:
+    # YouTube Music stays in BUFFERING after its queue ends.
+    await setup(hass, make_entry(paused_app_timeout=30))
+    with patch(MONOTONIC, return_value=1000.0) as mono:
+        conn = await connected(hass, connections, app_id=YOUTUBE, media_player_state="PLAYING")
+        conn.push(media_player_state="BUFFERING")
+        mono.return_value = 1020.0
+        await settle(hass, 10)
+        assert "load_url" not in conn.names()  # short buffering is left alone
+
+        mono.return_value = 1031.0
+        await settle(hass, 30)
+    assert "load_url" in conn.names()
+
+
 async def test_paused_app_is_kept_when_timeout_is_zero(
     hass: HomeAssistant, kitchen: type[FakeBrowser], connections: type[FakeConnection]
 ) -> None:
@@ -261,9 +278,10 @@ async def test_dashcast_without_page_is_not_success(
         conn.push(connected=True)
         await settle(hass)
     assert status(hass) == DisplayState.BACKOFF
-    assert "did not accept the page" in hass.states.get("sensor.kitchen_status").attributes[
-        "last_error"
-    ]
+    assert (
+        "did not accept the page"
+        in hass.states.get("sensor.kitchen_status").attributes["last_error"]
+    )
 
 
 async def test_switch_off_closes_dashboard_and_on_resumes_immediately(
